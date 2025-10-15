@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA - The Resonance One</title>
+    <meta name="description" content="Experience The Resonance One - where art meets technology in perfect harmony">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @font-face {
+            font-family: 'Inter';
+            font-style: normal;
+            font-weight: 100 900;
+            src: url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #000;
+            color: #fff;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        #webgl-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #content {
+            position: relative;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .section {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .scroll-spacer {
+            height: 300vh;
+        }
+
+        .text-overlay {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .text-overlay.active {
+            opacity: 1;
+        }
+
+        .text-overlay h1 {
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 200;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+        }
+
+        .text-overlay p {
+            font-size: clamp(0.9rem, 2vw, 1.2rem);
+            font-weight: 300;
+            letter-spacing: 0.02em;
+            color: #aaa;
+        }
+
+        .component-label {
+            position: fixed;
+            left: 10%;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0;
+            transition: opacity 0.6s ease;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .component-label.active {
+            opacity: 1;
+        }
+
+        .component-label h2 {
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 300;
+            letter-spacing: 0.03em;
+            margin-bottom: 0.5rem;
+        }
+
+        .component-label p {
+            font-size: clamp(0.8rem, 1.5vw, 1rem);
+            font-weight: 300;
+            color: #888;
+            max-width: 300px;
+        }
+
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease;
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-text {
+            font-size: 1.2rem;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            color: #fff;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+
+        @media (max-width: 768px) {
+            .component-label {
+                left: 5%;
+                right: 5%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-text">LOADING AURA</div>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="webgl-canvas" role="img" aria-label="Interactive 3D visualization of The Resonance One speaker"></canvas>
+    </div>
+
+    <div id="content">
+        <div class="section"></div>
+        <div class="scroll-spacer"></div>
+    </div>
+
+    <div class="text-overlay" id="heroText">
+        <h1>THE RESONANCE ONE</h1>
+        <p>Where sound becomes art</p>
+    </div>
+
+    <div class="component-label" id="tweeterLabel">
+        <h2>Beryllium-Coated Tweeter</h2>
+        <p>Precision-machined for unparalleled clarity across the frequency spectrum</p>
+    </div>
+
+    <div class="component-label" id="wooferLabel">
+        <h2>Carbon-Fiber Woofer</h2>
+        <p>Long-throw driver for deep, controlled bass response</p>
+    </div>
+
+    <div class="component-label" id="amplifierLabel">
+        <h2>Class-G Amplifier</h2>
+        <p>Adaptive power delivery for maximum efficiency and sonic purity</p>
+    </div>
+
+    <h1 class="sr-only">AURA - The Resonance One Premium Wireless Speaker</h1>
+    <nav class="sr-only">
+        <a href="#hero">Hero Section</a>
+        <a href="#deconstruction">Product Deconstruction</a>
+        <a href="#visualization">Sound Visualization</a>
+        <a href="#materials">Craft & Materials</a>
+        <a href="#experience">Experience Demo</a>
+    </nav>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        const state = {
+            scrollProgress: 0,
+            currentSection: 0,
+            texturesLoaded: false,
+            textures: {},
+            useDefaultTextures: false
+        };
+
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+
+        camera.position.set(0, 0, 8);
+        camera.lookAt(0, 0, 0);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.0);
+        mainLight.position.set(5, 5, 5);
+        mainLight.castShadow = true;
+        scene.add(mainLight);
+
+        const rimLight = new THREE.DirectionalLight(0x88ccff, 0.5);
+        rimLight.position.set(-5, 3, -5);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0xffffff, 0.4);
+        fillLight.position.set(0, -3, 3);
+        scene.add(fillLight);
+
+        const speakerGroup = new THREE.Group();
+        scene.add(speakerGroup);
+
+        let speakerBody, speakerGrille, tweeter, woofer, amplifierChamber;
+        let particleSystem, materialBlocks = [];
+
+        async function downloadAndUnzipTexture(textureName) {
+            try {
+                const url = `https://ambientcg.com/get?file=${textureName}_1K-JPG.zip`;
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error('Texture download failed');
+                }
+                
+                const blob = await response.blob();
+                const zip = await JSZip.loadAsync(blob);
+                
+                const textureData = {};
+                
+                const colorFile = zip.file(`${textureName}_1K-JPG_Color.jpg`);
+                const normalFile = zip.file(`${textureName}_1K-JPG_NormalGL.jpg`);
+                const roughnessFile = zip.file(`${textureName}_1K-JPG_Roughness.jpg`);
+                
+                if (colorFile) {
+                    const colorBlob = await colorFile.async('blob');
+                    textureData.color = URL.createObjectURL(colorBlob);
+                }
+                
+                if (normalFile) {
+                    const normalBlob = await normalFile.async('blob');
+                    textureData.normal = URL.createObjectURL(normalBlob);
+                }
+                
+                if (roughnessFile) {
+                    const roughnessBlob = await roughnessFile.async('blob');
+                    textureData.roughness = URL.createObjectURL(roughnessBlob);
+                }
+                
+                return textureData;
+            } catch (error) {
+                console.warn(`Failed to load texture ${textureName}, using default:`, error);
+                return null;
+            }
+        }
+
+        async function loadTextures() {
+            const textureNames = ['Wood051', 'Metal055A', 'Metal049A', 'Marble006'];
+            const loader = new THREE.TextureLoader();
+            
+            for (const name of textureNames) {
+                try {
+                    const textureData = await downloadAndUnzipTexture(name);
+                    if (textureData) {
+                        const textures = {};
+                        
+                        if (textureData.color) {
+                            textures.map = await new Promise((resolve, reject) => {
+                                loader.load(textureData.color, resolve, undefined, reject);
+                            });
+                        }
+                        
+                        if (textureData.normal) {
+                            textures.normalMap = await new Promise((resolve, reject) => {
+                                loader.load(textureData.normal, resolve, undefined, reject);
+                            });
+                        }
+                        
+                        if (textureData.roughness) {
+                            textures.roughnessMap = await new Promise((resolve, reject) => {
+                                loader.load(textureData.roughness, resolve, undefined, reject);
+                            });
+                        }
+                        
+                        state.textures[name] = textures;
+                    }
+                } catch (error) {
+                    console.warn(`Failed to process texture ${name}:`, error);
+                }
+            }
+            
+            state.useDefaultTextures = Object.keys(state.textures).length === 0;
+            state.texturesLoaded = true;
+        }
+
+        function createSpeaker() {
+            const bodyGeometry = new THREE.CylinderGeometry(1.2, 1.2, 3, 32);
+            let bodyMaterial;
+            
+            if (state.textures.Wood051 && state.textures.Wood051.map) {
+                bodyMaterial = new THREE.MeshStandardMaterial({
+                    map: state.textures.Wood051.map,
+                    normalMap: state.textures.Wood051.normalMap,
+                    roughnessMap: state.textures.Wood051.roughnessMap,
+                    roughness: 0.6,
+                    metalness: 0.1
+                });
+            } else {
+                bodyMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x5a4a3a,
+                    roughness: 0.6,
+                    metalness: 0.1
+                });
+            }
+            
+            speakerBody = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            speakerBody.castShadow = true;
+            speakerBody.receiveShadow = true;
+            speakerGroup.add(speakerBody);
+
+            const grilleGeometry = new THREE.CylinderGeometry(1.21, 1.21, 2.8, 32);
+            const grilleMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a1a1a,
+                roughness: 0.9,
+                metalness: 0.1,
+                transparent: true,
+                opacity: 0.95
+            });
+            speakerGrille = new THREE.Mesh(grilleGeometry, grilleMaterial);
+            speakerGrille.position.y = 0.1;
+            speakerGroup.add(speakerGrille);
+
+            const tweeterGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 32);
+            let tweeterMaterial;
+            
+            if (state.textures.Metal049A && state.textures.Metal049A.map) {
+                tweeterMaterial = new THREE.MeshStandardMaterial({
+                    map: state.textures.Metal049A.map,
+                    normalMap: state.textures.Metal049A.normalMap,
+                    roughnessMap: state.textures.Metal049A.roughnessMap,
+                    roughness: 0.2,
+                    metalness: 0.95
+                });
+            } else {
+                tweeterMaterial = new THREE.MeshStandardMaterial({
+                    color: 0xcccccc,
+                    roughness: 0.2,
+                    metalness: 0.95
+                });
+            }
+            
+            tweeter = new THREE.Mesh(tweeterGeometry, tweeterMaterial);
+            tweeter.position.y = 0.8;
+            tweeter.position.z = 1.25;
+            speakerGroup.add(tweeter);
+
+            const wooferGeometry = new THREE.CylinderGeometry(0.7, 0.7, 0.3, 32);
+            const wooferMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2a2a2a,
+                roughness: 0.4,
+                metalness: 0.6
+            });
+            woofer = new THREE.Mesh(wooferGeometry, wooferMaterial);
+            woofer.position.y = -0.3;
+            woofer.position.z = 1.25;
+            speakerGroup.add(woofer);
+
+            const amplifierGeometry = new THREE.BoxGeometry(1.8, 1.2, 1.0);
+            let amplifierMaterial;
+            
+            if (state.textures.Metal055A && state.textures.Metal055A.map) {
+                amplifierMaterial = new THREE.MeshStandardMaterial({
+                    map: state.textures.Metal055A.map,
+                    normalMap: state.textures.Metal055A.normalMap,
+                    roughnessMap: state.textures.Metal055A.roughnessMap,
+                    roughness: 0.3,
+                    metalness: 0.8
+                });
+            } else {
+                amplifierMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x888888,
+                    roughness: 0.3,
+                    metalness: 0.8
+                });
+            }
+            
+            amplifierChamber = new THREE.Mesh(amplifierGeometry, amplifierMaterial);
+            amplifierChamber.position.y = -1.2;
+            amplifierChamber.position.z = 0.5;
+            speakerGroup.add(amplifierChamber);
+        }
+
+        function createParticleSystem() {
+            const particleCount = 5000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const velocities = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount; i++) {
+                const i3 = i * 3;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI;
+                const radius = Math.random() * 5;
+
+                positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
+                positions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+                positions[i3 + 2] = radius * Math.cos(phi);
+
+                velocities[i3] = (Math.random() - 0.5) * 0.02;
+                velocities[i3 + 1] = (Math.random() - 0.5) * 0.02;
+                velocities[i3 + 2] = (Math.random() - 0.5) * 0.02;
+
+                const color = new THREE.Color();
+                color.setHSL(0.5 + Math.random() * 0.2, 0.7, 0.6);
+                colors[i3] = color.r;
+                colors[i3 + 1] = color.g;
+                colors[i3 + 2] = color.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.05,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+
+            particleSystem = new THREE.Points(geometry, material);
+            particleSystem.visible = false;
+            scene.add(particleSystem);
+        }
+
+        function updateParticles(speed = 1.0) {
+            if (!particleSystem || !particleSystem.visible) return;
+
+            const positions = particleSystem.geometry.attributes.position.array;
+            const velocities = particleSystem.geometry.attributes.velocity.array;
+
+            for (let i = 0; i < positions.length; i += 3) {
+                positions[i] += velocities[i] * speed;
+                positions[i + 1] += velocities[i + 1] * speed;
+                positions[i + 2] += velocities[i + 2] * speed;
+
+                const distance = Math.sqrt(
+                    positions[i] ** 2 +
+                    positions[i + 1] ** 2 +
+                    positions[i + 2] ** 2
+                );
+
+                if (distance > 8) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.random() * Math.PI;
+                    const radius = Math.random() * 2;
+
+                    positions[i] = radius * Math.sin(phi) * Math.cos(theta);
+                    positions[i + 1] = radius * Math.sin(phi) * Math.sin(theta);
+                    positions[i + 2] = radius * Math.cos(phi);
+                }
+            }
+
+            particleSystem.geometry.attributes.position.needsUpdate = true;
+            particleSystem.rotation.y += 0.001 * speed;
+        }
+
+        function createMaterialBlocks() {
+            const blockSize = 2;
+            
+            const woodGeometry = new THREE.BoxGeometry(blockSize, blockSize, blockSize);
+            let woodMaterial;
+            
+            if (state.textures.Wood051 && state.textures.Wood051.map) {
+                woodMaterial = new THREE.MeshStandardMaterial({
+                    map: state.textures.Wood051.map,
+                    normalMap: state.textures.Wood051.normalMap,
+                    roughnessMap: state.textures.Wood051.roughnessMap,
+                    roughness: 0.6,
+                    metalness: 0.1
+                });
+            } else {
+                woodMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x5a4a3a,
+                    roughness: 0.6,
+                    metalness: 0.1
+                });
+            }
+            
+            const woodBlock = new THREE.Mesh(woodGeometry, woodMaterial);
+            woodBlock.position.set(-4, 0, 0);
+            woodBlock.visible = false;
+            scene.add(woodBlock);
+            materialBlocks.push(woodBlock);
+
+            const aluminumGeometry = new THREE.BoxGeometry(blockSize, blockSize, blockSize);
+            let aluminumMaterial;
+            
+            if (state.textures.Metal055A && state.textures.Metal055A.map) {
+                aluminumMaterial = new THREE.MeshStandardMaterial({
+                    map: state.textures.Metal055A.map,
+                    normalMap: state.textures.Metal055A.normalMap,
+                    roughnessMap: state.textures.Metal055A.roughnessMap,
+                    roughness: 0.3,
+                    metalness: 0.9
+                });
+            } else {
+                aluminumMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x888888,
+                    roughness: 0.3,
+                    metalness: 0.9
+                });
+            }
+            
+            const aluminumBlock = new THREE.Mesh(aluminumGeometry, aluminumMaterial);
+            aluminumBlock.position.set(4, 0, 0);
+            aluminumBlock.visible = false;
+            scene.add(aluminumBlock);
+            materialBlocks.push(aluminumBlock);
+        }
+
+        function updateScene() {
+            const scrollY = window.scrollY;
+            const maxScroll = document.body.scrollHeight - window.innerHeight;
+            state.scrollProgress = Math.min(scrollY / maxScroll, 1);
+
+            const heroText = document.getElementById('heroText');
+            const tweeterLabel = document.getElementById('tweeterLabel');
+            const wooferLabel = document.getElementById('wooferLabel');
+            const amplifierLabel = document.getElementById('amplifierLabel');
+
+            if (state.scrollProgress < 0.05) {
+                speakerGroup.rotation.y += 0.003;
+                camera.position.z = 8;
+                camera.fov = 45;
+                camera.updateProjectionMatrix();
+                
+                speakerGrille.position.z = 0;
+                tweeter.position.z = 1.25;
+                woofer.position.z = 1.25;
+                amplifierChamber.position.z = 0.5;
+                
+                speakerGroup.visible = true;
+                particleSystem.visible = false;
+                materialBlocks.forEach(block => block.visible = false);
+                
+                heroText.classList.add('active');
+                tweeterLabel.classList.remove('active');
+                wooferLabel.classList.remove('active');
+                amplifierLabel.classList.remove('active');
+                
+            } else if (state.scrollProgress < 0.15) {
+                const localProgress = (state.scrollProgress - 0.05) / 0.1;
+                camera.position.z = 8 - localProgress * 4;
+                camera.fov = 45 + localProgress * 15;
+                camera.updateProjectionMatrix();
+                
+                heroText.classList.remove('active');
+                
+            } else if (state.scrollProgress < 0.25) {
+                const localProgress = (state.scrollProgress - 0.15) / 0.1;
+                speakerGrille.position.z = localProgress * 2;
+                speakerGrille.material.opacity = 0.95 - localProgress * 0.5;
+                
+                tweeterLabel.classList.add('active');
+                
+            } else if (state.scrollProgress < 0.35) {
+                speakerGrille.position.z = 2;
+                speakerGrille.material.opacity = 0.45;
+                
+                const localProgress = (state.scrollProgress - 0.25) / 0.1;
+                tweeter.position.z = 1.25 + localProgress * 2;
+                
+                tweeterLabel.classList.add('active');
+                wooferLabel.classList.remove('active');
+                
+            } else if (state.scrollProgress < 0.45) {
+                tweeter.position.z = 3.25;
+                
+                const localProgress = (state.scrollProgress - 0.35) / 0.1;
+                speakerBody.rotation.x = localProgress * Math.PI * 0.2;
+                
+                tweeterLabel.classList.remove('active');
+                wooferLabel.classList.add('active');
+                
+            } else if (state.scrollProgress < 0.55) {
+                const localProgress = (state.scrollProgress - 0.45) / 0.1;
+                woofer.position.z = 1.25 + localProgress * 2;
+                
+                wooferLabel.classList.add('active');
+                amplifierLabel.classList.remove('active');
+                
+            } else if (state.scrollProgress < 0.65) {
+                woofer.position.z = 3.25;
+                
+                const localProgress = (state.scrollProgress - 0.55) / 0.1;
+                amplifierChamber.position.z = 0.5 + localProgress * 2;
+                
+                wooferLabel.classList.remove('active');
+                amplifierLabel.classList.add('active');
+                
+            } else if (state.scrollProgress < 0.75) {
+                amplifierChamber.position.z = 2.5;
+                
+                const localProgress = (state.scrollProgress - 0.65) / 0.1;
+                speakerGroup.visible = localProgress < 0.5;
+                particleSystem.visible = localProgress >= 0.5;
+                
+                if (particleSystem.visible) {
+                    const scrollSpeed = Math.abs(scrollY - (state.lastScrollY || scrollY));
+                    updateParticles(1 + scrollSpeed * 0.1);
+                }
+                
+                amplifierLabel.classList.remove('active');
+                
+            } else if (state.scrollProgress < 0.85) {
+                speakerGroup.visible = false;
+                particleSystem.visible = true;
+                
+                const scrollSpeed = Math.abs(scrollY - (state.lastScrollY || scrollY));
+                updateParticles(1 + scrollSpeed * 0.1);
+                
+            } else {
+                particleSystem.visible = false;
+                speakerGroup.visible = false;
+                
+                materialBlocks.forEach((block, index) => {
+                    block.visible = true;
+                    block.rotation.y += 0.01;
+                    block.rotation.x += 0.005;
+                });
+            }
+
+            state.lastScrollY = scrollY;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            updateScene();
+            renderer.render(scene, camera);
+        }
+
+        async function init() {
+            await loadTextures();
+            createSpeaker();
+            createParticleSystem();
+            createMaterialBlocks();
+            
+            document.getElementById('loadingScreen').classList.add('hidden');
+            animate();
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+                window.scrollBy({ top: 100, behavior: 'smooth' });
+            } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+                window.scrollBy({ top: -100, behavior: 'smooth' });
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>
